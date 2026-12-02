@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>for dear Saba</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#0b0814;color:#b9a9f0;font-family:"Press Start 2P",monospace}
+body{display:flex;flex-direction:column;align-items:center;padding:10px 8px 24px;min-height:100vh}
+#title{width:min(92vw,440px);aspect-ratio:74/9;display:block;margin:4px 0 10px;image-rendering:pixelated}
+.player{width:min(92vw,480px);display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:8px 10px;background:#1a1033;border:2px solid #3a2a78;box-shadow:3px 3px 0 #0005}
+#pp{width:30px;height:30px;flex:none;background:#2e1b66;border:2px solid #5b3fc4;color:#d8ccff;font:inherit;font-size:9px;cursor:pointer}
+#pp:active{background:#4a2fa0}
+.mid{flex:1 1 120px;min-width:0}
+.t{font-size:7.5px;color:#d8ccff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:6px;color:#7d6fb0}
+.bar{flex:1;height:6px;background:#0f0a22;border:2px solid #3a2a78;cursor:pointer}
+.fill{height:100%;width:0;background:repeating-linear-gradient(90deg,#8b5cf6 0 3px,#6d8bff 3px 6px)}
+.eqbox{display:flex;align-items:center;gap:7px;flex:none}
+#disc{width:84px;height:84px;flex:none}
+#eq{width:60px;height:40px;flex:none;image-rendering:pixelated}
+@media(max-width:520px){.eqbox{width:100%;justify-content:center}}
+#cv{width:min(92vw,460px);aspect-ratio:1;cursor:pointer;margin-top:8px;display:block;image-rendering:pixelated}
+#hint{font-size:7.5px;color:#8b7ad0;animation:bl 1.4s steps(2) infinite;margin-top:6px}
+@keyframes bl{50%{opacity:0}}
+#again{display:none;margin-top:6px;padding:7px 10px;background:#1a1033;border:2px solid #3a2a78;color:#a998e8;font:inherit;font-size:7px;cursor:pointer}
+</style></head><body>
+
+<canvas id="title" width="296" height="36" aria-label="for dear Saba" role="img"></canvas>
+
+<div class="player">
+  <button id="pp">&gt;</button>
+  <div class="mid">
+    <div class="t">HEATHER - CONAN GRAY</div>
+    <div class="row"><span id="cur">0:00</span><div class="bar" id="bar"><div class="fill" id="fill"></div></div><span id="dur">0:00</span></div>
+  </div>
+  <div class="eqbox">
+    <canvas id="disc" width="84" height="84"></canvas>
+    <canvas id="eq" width="40" height="26"></canvas>
+  </div>
+</div>
+
+<!-- فایل mp3 آهنگ Heather از Conan Gray را در همین پوشه با نام heather.mp3 قرار دهید یا لینک مستقیم آن را اینجا بگذارید -->
+<audio id="aud" src="heather.mp3" preload="metadata"></audio>
+
+<canvas id="cv" width="240" height="240"></canvas>
+<div id="hint">CLICK TO PLAY</div>
+<button id="again">AGAIN</button>
+
+<script>
+const aud = document.getElementById('aud');
+const pp = document.getElementById('pp');
+const cur = document.getElementById('cur');
+const dur = document.getElementById('dur');
+const bar = document.getElementById('bar');
+const fill = document.getElementById('fill');
+const hint = document.getElementById('hint');
+const again = document.getElementById('again');
+
+// 1. Pixel Title Canvas ("for dear Saba")
+const titleCv = document.getElementById('title');
+const tCtx = titleCv.getContext('2d');
+tCtx.fillStyle = '#d8ccff';
+tCtx.font = '14px "Press Start 2P", monospace';
+tCtx.textAlign = 'center';
+tCtx.textBaseline = 'middle';
+function drawTitle(){
+  tCtx.clearRect(0, 0, titleCv.width, titleCv.height);
+  tCtx.fillStyle = '#3a2a78';
+  tCtx.fillText('for dear Saba', titleCv.width / 2 + 2, titleCv.height / 2 + 2);
+  tCtx.fillStyle = '#d8ccff';
+  tCtx.fillText('for dear Saba', titleCv.width / 2, titleCv.height / 2);
+}
+document.fonts.ready.then(drawTitle);
+drawTitle();
+
+// 2. Spinning Vinyl Disc
+const discCv = document.getElementById('disc');
+const dCtx = discCv.getContext('2d');
+let discAngle = 0;
+
+function drawDisc(){
+  const w = discCv.width, h = discCv.height, cx = w/2, cy = h/2;
+  dCtx.clearRect(0, 0, w, h);
+  dCtx.save();
+  dCtx.translate(cx, cy);
+  dCtx.rotate(discAngle);
+
+  // Outer vinyl
+  dCtx.beginPath();
+  dCtx.arc(0, 0, 38, 0, Math.PI * 2);
+  dCtx.fillStyle = '#120d24';
+  dCtx.fill();
+  dCtx.lineWidth = 2;
+  dCtx.strokeStyle = '#4e389e';
+  dCtx.stroke();
+
+  // Grooves
+  [30, 24, 18].forEach(r => {
+    dCtx.beginPath();
+    dCtx.arc(0, 0, r, 0, Math.PI * 2);
+    dCtx.strokeStyle = '#261a52';
+    dCtx.lineWidth = 1;
+    dCtx.stroke();
+  });
+
+  // Highlight reflection
+  dCtx.beginPath();
+  dCtx.arc(0, 0, 27, -0.4, 0.5);
+  dCtx.strokeStyle = 'rgba(139, 92, 246, 0.45)';
+  dCtx.lineWidth = 3;
+  dCtx.stroke();
+
+  // Center label
+  dCtx.beginPath();
+  dCtx.arc(0, 0, 12, 0, Math.PI * 2);
+  dCtx.fillStyle = '#7c4dff';
+  dCtx.fill();
+
+  // Spindle hole
+  dCtx.beginPath();
+  dCtx.arc(0, 0, 3, 0, Math.PI * 2);
+  dCtx.fillStyle = '#0b0814';
+  dCtx.fill();
+
+  dCtx.restore();
+}
+
+// 3. Pixel Equalizer
+const eqCv = document.getElementById('eq');
+const eCtx = eqCv.getContext('2d');
+const bars = [4, 8, 14, 10, 18, 12, 7, 15];
+
+function drawEq(playing){
+  eCtx.clearRect(0, 0, eqCv.width, eqCv.height);
+  for(let i = 0; i < bars.length; i++){
+    if(playing){
+      bars[i] += (Math.random() - 0.48) * 5;
+      bars[i] = Math.max(3, Math.min(24, bars[i]));
+    } else {
+      bars[i] += (3 - bars[i]) * 0.2;
+    }
+    const bh = Math.round(bars[i]);
+    const x = i * 5 + 1;
+    for(let y = 0; y < bh; y += 2){
+      eCtx.fillStyle = y > 16 ? '#a78bfa' : (y > 8 ? '#8b5cf6' : '#6d8bff');
+      eCtx.fillRect(x, eqCv.height - y - 2, 3, 1);
+    }
+  }
+}
+
+// 4. Main Pixel Canvas Scene (Moon, Stars, Pixel Heart & Sweater Vibe)
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const stars = Array.from({length: 45}, () => ({
+  x: Math.floor(Math.random() * 240),
+  y: Math.floor(Math.random() * 140),
+  s: Math.random() > 0.7 ? 2 : 1,
+  p: Math.random() * Math.PI * 2
+}));
+let tick = 0;
+
+function drawPixelHeart(cx, cy, scale, color){
+  const map = [
+    "01100110",
+    "11111111",
+    "11111111",
+    "11111111",
+    "01111110",
+    "00111100",
+    "00011000"
+  ];
+  ctx.fillStyle = color;
+  for(let r = 0; r < map.length; r++){
+    for(let c = 0; c < map[r].length; c++){
+      if(map[r][c] === '1'){
+        ctx.fillRect(cx + (c - 4) * scale, cy + (r - 3) * scale, scale, scale);
+      }
+    }
+  }
+}
+
+function drawScene(playing){
+  tick += playing ? 0.05 : 0.015;
+  ctx.fillStyle = '#0f0a22';
+  ctx.fillRect(0, 0, 240, 240);
+
+  // Border frame
+  ctx.strokeStyle = '#3a2a78';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(2, 2, 236, 236);
+
+  // Twinkling stars
+  stars.forEach(st => {
+    const alpha = 0.35 + 0.65 * Math.abs(Math.sin(tick + st.p));
+    ctx.fillStyle = `rgba(216, 204, 255, ${alpha.toFixed(2)})`;
+    ctx.fillRect(st.x, st.y, st.s, st.s);
+  });
+
+  // Crescent Moon
+  ctx.fillStyle = '#e9d5ff';
+  ctx.beginPath();
+  ctx.arc(185, 52, 18, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#0f0a22';
+  ctx.beginPath();
+  ctx.arc(178, 47, 16, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Floating Pixel Heart
+  const bob = Math.round(Math.sin(tick * 1.5) * 4);
+  drawPixelHeart(120, 112 + bob, 6, playing ? '#a855f7' : '#6d4aff');
+
+  // Pixel Ground / Horizon
+  ctx.fillStyle = '#1a1033';
+  ctx.fillRect(4, 185, 232, 51);
+  ctx.fillStyle = '#3a2a78';
+  ctx.fillRect(4, 185, 232, 3);
+
+  // Subtitle text inside canvas
+  ctx.fillStyle = '#9f8ee8';
+  ctx.font = '8px "Press Start 2P", monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('3rd of December...', 120, 212);
+}
+
+// Animation Loop
+function loop(){
+  const isPlaying = !aud.paused && !aud.ended;
+  if(isPlaying) discAngle += 0.04;
+  drawDisc();
+  drawEq(isPlaying);
+  drawScene(isPlaying);
+  requestAnimationFrame(loop);
+}
+loop();
+
+// Audio Controls
+function fmt(sec){
+  if(!isFinite(sec) || sec < 0) return '0:00';
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return m + ':' + String(s).padStart(2, '0');
+}
+
+function togglePlay(){
+  if(aud.paused){
+    aud.play().catch(() => {});
+  } else {
+    aud.pause();
+  }
+}
+
+pp.addEventListener('click', togglePlay);
+cv.addEventListener('click', togglePlay);
+
+aud.addEventListener('play', () => {
+  pp.textContent = '||';
+  hint.style.visibility = 'hidden';
+});
+aud.addEventListener('pause', () => {
+  pp.textContent = '>';
+});
+aud.addEventListener('loadedmetadata', () => {
+  dur.textContent = fmt(aud.duration);
+});
+aud.addEventListener('timeupdate', () => {
+  cur.textContent = fmt(aud.currentTime);
+  if(aud.duration){
+    fill.style.width = ((aud.currentTime / aud.duration) * 100) + '%';
+  }
+});
+aud.addEventListener('ended', () => {
+  pp.textContent = '>';
+  fill.style.width = '0%';
+  again.style.display = 'inline-block';
+});
+
+bar.addEventListener('click', (e) => {
+  if(!aud.duration) return;
+  const rect = bar.getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  aud.currentTime = ratio * aud.duration;
+});
+
+again.addEventListener('click', () => {
+  again.style.display = 'none';
+  aud.currentTime = 0;
+  aud.play().catch(() => {});
+});
+</script>
+</body></html>
